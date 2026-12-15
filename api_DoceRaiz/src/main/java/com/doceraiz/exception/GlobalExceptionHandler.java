@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -13,6 +14,31 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> tratarAcessoNegado(
+            org.springframework.security.access.AccessDeniedException ex) {
+        return criarResposta(HttpStatus.FORBIDDEN, "Acesso não autorizado.");
+    }
+
+    @ExceptionHandler(EmailJaCadastradoException.class)
+    public ResponseEntity<Map<String, Object>> tratarEmailDuplicado(
+            EmailJaCadastradoException ex) {
+        return criarResposta(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> tratarConflitoDeDados(
+            DataIntegrityViolationException ex) {
+        return criarResposta(HttpStatus.CONFLICT,
+                "Os dados informados conflitam com um registro existente ou relacionado.");
+    }
+
+    @ExceptionHandler(AutenticacaoInvalidaException.class)
+    public ResponseEntity<Map<String, Object>> tratarAutenticacaoInvalida(
+            AutenticacaoInvalidaException ex) {
+        return criarResposta(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    }
 
     @ExceptionHandler(RecursoNaoEncontradoException.class)
     public ResponseEntity<Map<String, Object>> tratarRecursoNaoEncontrado(

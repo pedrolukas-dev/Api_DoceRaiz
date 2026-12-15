@@ -76,6 +76,12 @@ public class EncomendaService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<EncomendaResponseDTO> listarPorClienteEStatus(Long clienteId, StatusEncomenda status) {
+        return encomendaRepository.findByClienteIdAndStatus(clienteId, status)
+                .stream().map(this::converterParaDTO).toList();
+    }
+
     @Transactional
     public EncomendaResponseDTO cadastrar(
             EncomendaRequestDTO dados,

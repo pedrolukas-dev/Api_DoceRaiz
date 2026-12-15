@@ -4,7 +4,11 @@ package com.doceraiz.controller;
 import com.doceraiz.dto.produto.ProdutoRequestDTO;
 import com.doceraiz.dto.produto.ProdutoResponseDTO;
 import com.doceraiz.service.ProdutoService;
+import com.doceraiz.entity.UsuarioEntity;
+import com.doceraiz.enums.PerfilUsuario;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.doceraiz.exception.RecursoNaoEncontradoException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,18 +29,21 @@ public class ProdutoController {
     public ResponseEntity<List<ProdutoResponseDTO>> listarProdutos(
             @RequestParam(required = false) String nome,
             @RequestParam(required = false) Long categoriaId,
-            @RequestParam(defaultValue = "false") boolean apenasDisponiveis
+            @RequestParam(defaultValue = "false") boolean apenasDisponiveis,
+            @AuthenticationPrincipal UsuarioEntity usuario
     ) {
+
+        boolean administrador = usuario != null && usuario.getPerfil() == PerfilUsuario.ADMIN;
 
         if (nome != null && !nome.isBlank()) {
             return ResponseEntity.ok(
-                    produtoService.buscarPorNome(nome)
+                    administrador ? produtoService.buscarPorNome(nome) : produtoService.buscarDisponiveisPorNome(nome)
             );
         }
 
         if (categoriaId != null) {
             return ResponseEntity.ok(
-                    produtoService.listarPorCategoria(categoriaId)
+                    administrador ? produtoService.listarPorCategoria(categoriaId) : produtoService.listarDisponiveisPorCategoria(categoriaId)
             );
         }
 
@@ -46,6 +53,10 @@ public class ProdutoController {
             );
         }
 
+        if (!administrador) {
+            return ResponseEntity.ok(produtoService.listarDisponiveis());
+        }
+
         return ResponseEntity.ok(
                 produtoService.listarTodos()
         );
@@ -53,11 +64,15 @@ public class ProdutoController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ProdutoResponseDTO> buscarProduto(
-            @PathVariable Long id
+            @PathVariable Long id,
+            @AuthenticationPrincipal UsuarioEntity usuario
     ) {
-        return ResponseEntity.ok(
-                produtoService.buscarPorId(id)
-        );
+        ProdutoResponseDTO produto = produtoService.buscarPorId(id);
+        if ((usuario == null || usuario.getPerfil() != PerfilUsuario.ADMIN)
+                && !Boolean.TRUE.equals(produto.disponivel())) {
+            throw new RecursoNaoEncontradoException("Produto não encontrado.");
+        }
+        return ResponseEntity.ok(produto);
     }
 
     @PostMapping

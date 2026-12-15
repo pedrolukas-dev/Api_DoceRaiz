@@ -60,6 +60,21 @@ public class ProdutoService {
     }
 
     @Transactional(readOnly = true)
+    public List<ProdutoResponseDTO> buscarDisponiveisPorNome(String nome) {
+        return produtoRepository.findByDisponivelTrueAndNomeContainingIgnoreCase(nome)
+                .stream().map(this::converterParaDTO).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProdutoResponseDTO> listarDisponiveisPorCategoria(Long categoriaId) {
+        if (!categoriaRepository.existsById(categoriaId)) {
+            throw new RecursoNaoEncontradoException("Categoria não encontrada.");
+        }
+        return produtoRepository.findByDisponivelTrueAndCategoriaId(categoriaId)
+                .stream().map(this::converterParaDTO).toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<ProdutoResponseDTO> listarPorCategoria(Long categoriaId) {
 
         if (!categoriaRepository.existsById(categoriaId)) {

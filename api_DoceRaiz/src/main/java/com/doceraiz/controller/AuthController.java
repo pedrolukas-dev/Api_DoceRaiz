@@ -3,6 +3,7 @@ package com.doceraiz.controller;
 
 import com.doceraiz.dto.auth.AuthResponseDTO;
 import com.doceraiz.dto.auth.CadastroRequestDTO;
+import com.doceraiz.dto.auth.LoginRequestDTO;
 import com.doceraiz.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -28,5 +29,11 @@ public class AuthController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(resposta);
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponseDTO> login(
+            @Valid @RequestBody LoginRequestDTO dados) {
+        return ResponseEntity.ok(authService.login(dados));
     }
 }
