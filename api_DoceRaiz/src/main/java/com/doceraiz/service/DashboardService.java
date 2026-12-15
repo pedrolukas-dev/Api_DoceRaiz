@@ -1,14 +1,14 @@
+
 package com.doceraiz.service;
 
+import com.doceraiz.dto.dashboard.DashboardResponseDTO;
 import com.doceraiz.enums.StatusEncomenda;
 import com.doceraiz.repository.CategoriaRepository;
 import com.doceraiz.repository.ClienteRepository;
 import com.doceraiz.repository.EncomendaRepository;
 import com.doceraiz.repository.ProdutoRepository;
 import org.springframework.stereotype.Service;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DashboardService {
@@ -30,30 +30,17 @@ public class DashboardService {
         this.encomendaRepository = encomendaRepository;
     }
 
-    public Map<String, Object> obterResumo() {
+    @Transactional(readOnly = true)
+    public DashboardResponseDTO obterResumo() {
 
-        Map<String, Object> resumo = new LinkedHashMap<>();
-
-        resumo.put("totalProdutos", produtoRepository.count());
-        resumo.put("totalCategorias", categoriaRepository.count());
-        resumo.put("totalClientes", clienteRepository.count());
-        resumo.put("totalEncomendas", encomendaRepository.count());
-
-        resumo.put(
-                "encomendasPendentes",
-                encomendaRepository.findByStatus(StatusEncomenda.PENDENTE).size()
+        return new DashboardResponseDTO(
+                produtoRepository.count(),
+                categoriaRepository.count(),
+                clienteRepository.count(),
+                encomendaRepository.count(),
+                encomendaRepository.countByStatus(StatusEncomenda.PENDENTE),
+                encomendaRepository.countByStatus(StatusEncomenda.EM_PRODUCAO),
+                encomendaRepository.countByStatus(StatusEncomenda.CONCLUIDO)
         );
-
-        resumo.put(
-                "encomendasEmProducao",
-                encomendaRepository.findByStatus(StatusEncomenda.EM_PRODUCAO).size()
-        );
-
-        resumo.put(
-                "encomendasConcluidas",
-                encomendaRepository.findByStatus(StatusEncomenda.CONCLUIDO).size()
-        );
-
-        return resumo;
     }
 }

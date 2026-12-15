@@ -17,4 +17,6 @@ public interface EncomendaRepository extends JpaRepository<EncomendaEntity, Long
             Long clienteId,
             StatusEncomenda status
     );
+
+    long countByStatus(StatusEncomenda status);
 }

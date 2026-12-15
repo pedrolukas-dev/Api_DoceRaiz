@@ -12,15 +12,13 @@ public class OpenApiConfig {
 
     @Bean
     public OpenAPI doceRaizOpenAPI() {
-
         return new OpenAPI()
                 .info(new Info()
                         .title("Doce Raiz API")
-                        .description("API para gerenciamento de produtos, clientes e encomendas da confeitaria Doce Raiz.")
+                        .description("API para gerenciamento da confeitaria Doce Raiz.")
                         .version("1.0.0")
                         .contact(new Contact()
-                                .name("Equipe Doce Raiz")
-                        )
-                );
+                                .name("Doce Raiz")
+                                .email("contato@doceraiz.com.br")));
     }
 }

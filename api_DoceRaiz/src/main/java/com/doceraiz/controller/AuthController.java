@@ -1,29 +1,32 @@
 
 package com.doceraiz.controller;
 
+import com.doceraiz.dto.auth.AuthResponseDTO;
+import com.doceraiz.dto.auth.CadastroRequestDTO;
+import com.doceraiz.service.AuthService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
-    @PostMapping("/login")
-    public void login() {
+    private final AuthService authService;
+
+    public AuthController(AuthService authService) {
+        this.authService = authService;
     }
 
-    @PostMapping("/register")
-    public void register() {
-    }
+    @PostMapping("/cadastro")
+    public ResponseEntity<AuthResponseDTO> cadastrar(
+            @Valid @RequestBody CadastroRequestDTO dados
+    ) {
+        AuthResponseDTO resposta = authService.cadastrar(dados);
 
-    @PostMapping("/refresh")
-    public void refresh() {
-    }
-
-    @PostMapping("/logout")
-    public void logout() {
-    }
-
-    @GetMapping("/me")
-    public void getCurrentUser() {
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(resposta);
     }
 }
