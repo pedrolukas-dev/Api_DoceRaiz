@@ -10,7 +10,9 @@ import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.doceraiz.exception.RecursoNaoEncontradoException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -95,6 +97,13 @@ public class ProdutoController {
         return ResponseEntity.ok(
                 produtoService.atualizar(id, dados)
         );
+    }
+
+    @PostMapping(value = "/{id}/imagem", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ProdutoResponseDTO> enviarImagem(
+            @PathVariable Long id,
+            @RequestPart("arquivo") MultipartFile arquivo) throws java.io.IOException {
+        return ResponseEntity.ok(produtoService.atualizarImagem(id, arquivo));
     }
 
     @PatchMapping("/{id}/disponibilidade")

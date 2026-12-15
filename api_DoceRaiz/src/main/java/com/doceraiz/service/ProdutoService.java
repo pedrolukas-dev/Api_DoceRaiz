@@ -11,6 +11,11 @@ import com.doceraiz.repository.CategoriaRepository;
 import com.doceraiz.repository.ProdutoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -18,15 +23,20 @@ import java.util.List;
 @Service
 public class ProdutoService {
 
+    private static final Logger log = LoggerFactory.getLogger(ProdutoService.class);
+
     private final ProdutoRepository produtoRepository;
     private final CategoriaRepository categoriaRepository;
+    private final ProdutoImagemStorageService armazenamento;
 
     public ProdutoService(
             ProdutoRepository produtoRepository,
-            CategoriaRepository categoriaRepository
+            CategoriaRepository categoriaRepository,
+            ProdutoImagemStorageService armazenamento
     ) {
         this.produtoRepository = produtoRepository;
         this.categoriaRepository = categoriaRepository;
+        this.armazenamento = armazenamento;
     }
 
     @Transactional(readOnly = true)
@@ -129,6 +139,7 @@ public class ProdutoService {
         produto.setNome(dados.nome().trim());
         produto.setDescricao(dados.descricao());
         produto.setPreco(dados.preco());
+        String imagemAntiga = produto.getImagem();
         produto.setImagem(dados.imagem());
         produto.setCategoria(categoria);
 
@@ -139,7 +150,25 @@ public class ProdutoService {
         ProdutoEntity produtoAtualizado =
                 produtoRepository.save(produto);
 
+        agendarExclusaoAposCommit(imagemAntiga);
+
         return converterParaDTO(produtoAtualizado);
+    }
+
+    @Transactional
+    public ProdutoResponseDTO atualizarImagem(Long id, MultipartFile arquivo) throws java.io.IOException {
+        ProdutoEntity produto = buscarEntidadePorId(id);
+        String imagemAntiga = produto.getImagem();
+        String novaImagem = armazenamento.armazenar(arquivo);
+        produto.setImagem(novaImagem);
+        try {
+            ProdutoEntity atualizado = produtoRepository.save(produto);
+            agendarLimpezaUpload(imagemAntiga, novaImagem);
+            return converterParaDTO(atualizado);
+        } catch (RuntimeException ex) {
+            armazenamento.excluirSeGerenciada(novaImagem);
+            throw ex;
+        }
     }
 
     @Transactional
@@ -161,6 +190,39 @@ public class ProdutoService {
     public void excluir(Long id) {
         ProdutoEntity produto = buscarEntidadePorId(id);
         produtoRepository.delete(produto);
+        agendarExclusaoAposCommit(produto.getImagem());
+    }
+
+    private void agendarExclusaoAposCommit(String imagemAntiga) {
+        if (imagemAntiga == null || !TransactionSynchronizationManager.isSynchronizationActive()) return;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_COMMITTED || imagemAntiga == null) return;
+                try {
+                    armazenamento.excluirSeGerenciada(imagemAntiga);
+                } catch (java.io.IOException ex) {
+                    log.warn("Não foi possível limpar imagem de produto após a transação.", ex);
+                }
+            }
+        });
+    }
+
+    private void agendarLimpezaUpload(String imagemAntiga, String novaImagem) {
+        if (java.util.Objects.equals(imagemAntiga, novaImagem)) return;
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) return;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                String referencia = status == STATUS_COMMITTED ? imagemAntiga : novaImagem;
+                if (referencia == null) return;
+                try {
+                    armazenamento.excluirSeGerenciada(referencia);
+                } catch (java.io.IOException ex) {
+                    log.warn("Não foi possível limpar imagem de produto após a transação.", ex);
+                }
+            }
+        });
     }
 
     private ProdutoEntity buscarEntidadePorId(Long id) {

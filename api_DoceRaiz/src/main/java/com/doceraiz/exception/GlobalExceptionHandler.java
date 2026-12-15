@@ -15,6 +15,13 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> tratarUploadGrande(
+            org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+        return criarResposta(HttpStatus.PAYLOAD_TOO_LARGE,
+                "A imagem excede o tamanho máximo permitido.");
+    }
+
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
     public ResponseEntity<Map<String, Object>> tratarAcessoNegado(
             org.springframework.security.access.AccessDeniedException ex) {
